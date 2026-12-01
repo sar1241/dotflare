@@ -162,6 +162,16 @@
     const { name, scale } = modes[index];
     zoomMode = name;
     preview.style.width = preview.style.height = (state.size * scale) + "px";
+    // Match the contact point of grounded effects to the terrace in the backdrop.
+    const contact = { starfall: 0.65, embers: 0.9, portal: 0.97 }[state.effect];
+    let offset = 0;
+    if (name === "Scene scale" && contact !== undefined) {
+      const height = stage.clientHeight;
+      const sceneHeight = Math.max(height, stage.clientWidth * 360 / 640);
+      const floor = (height - sceneHeight) * 0.58 + sceneHeight * 0.77;
+      offset = Math.round(floor - height / 2 - (contact - 0.5) * state.size * scale);
+    }
+    stage.style.setProperty("--scene-offset", offset + "px");
     const button = $("zoom-label");
     const next = modes[(index + 1) % modes.length];
     button.textContent = name + " · " + scale + "×";
