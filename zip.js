@@ -80,7 +80,7 @@
     }
     if (!["impact", "slash", "embers", "portal"].includes(effect) ||
         ![32, 48, 64].includes(size) || !Number.isInteger(frames) || frames < 4 || frames > 32 ||
-        !Number.isFinite(fps) || fps <= 0 || fps > 120 || typeof loop !== "boolean") {
+        !Number.isFinite(fps) || fps < 1 || fps > 120 || typeof loop !== "boolean") {
       throw new RangeError("Invalid animation settings");
     }
     if (!(png instanceof Uint8Array) || png.length < 24 || png.length > 1024 * 1024) {
