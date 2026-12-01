@@ -1,7 +1,7 @@
 # Dotflare
 
-[**Open the pixel FX studio →**](https://sar1241.github.io/dotflare/)
+[**Open the pixel FX studio →**](https://sar1241.github.io/dotflare/?v=moonfall)
 
-[![Four animated pixel effects made in Dotflare: a golden impact, an ice-blue slash, green embers and a violet portal](examples/effects.gif)](https://sar1241.github.io/dotflare/)
+[![Starfall descends over a moonlit terrace, with animated previews of Impact, Slash, Embers and Portal](examples/effects.gif)](https://sar1241.github.io/dotflare/?v=moonfall)
 
-**Transparent sprite sheets** · [Impact](examples/impact.png) · [Slash](examples/slash.png) · [Embers](examples/embers.png) · [Portal](examples/portal.png)
+**Transparent sprite sheets** · [Starfall](examples/starfall.png) · [Impact](examples/impact.png) · [Slash](examples/slash.png) · [Embers](examples/embers.png) · [Portal](examples/portal.png)

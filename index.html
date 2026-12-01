@@ -4,39 +4,35 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#11151b">
+  <meta name="theme-color" content="#17151c">
   <meta name="description" content="Design seeded pixel-art game effects and export transparent sprite sheets directly in your browser.">
   <title>Dotflare · Pixel FX studio</title>
-  <link rel="stylesheet" href="studio.css">
-  <script src="fx.js" defer></script>
-  <script src="zip.js" defer></script>
+  <link rel="stylesheet" href="studio.css?v=moonfall">
+  <script src="fx.js?v=moonfall" defer></script>
+  <script src="zip.js?v=moonfall" defer></script>
   <script src="godot.js" defer></script>
   <script src="unity.js" defer></script>
   <script src="stage.js" defer></script>
-  <script src="studio.js" defer></script>
+  <script src="studio.js?v=moonfall" defer></script>
 </head>
 <body>
   <header class="app-header">
     <div class="brand"><span class="brand-mark" aria-hidden="true"></span><strong>Dotflare</strong><span class="brand-divider"></span><span class="app-name">Pixel FX studio</span></div>
     <nav class="actions" aria-label="Project actions">
-      <button id="recipe-button" class="quiet-button" type="button">Recipe <span aria-hidden="true">↗</span></button>
+      <button id="recipe-button" class="quiet-button" type="button">Share recipe <span aria-hidden="true">↗</span></button>
       <button id="json-button" class="secondary-button" type="button">Atlas JSON</button>
       <details class="pack-menu" id="pack-menu"><summary class="secondary-button">Engine packs <span aria-hidden="true">▾</span></summary><div class="pack-options"><button id="unity-button" type="button">Unity pack <small>ZIP</small></button><button id="godot-button" type="button">Godot 4 pack <small>ZIP</small></button></div></details>
       <button id="png-button" class="primary-button" type="button"><span class="download-icon" aria-hidden="true"></span>Export PNG</button>
     </nav>
   </header>
   <main class="workspace">
-    <aside class="library" aria-labelledby="library-heading">
-      <h2 class="section-heading" id="library-heading">Effect library</h2>
-      <div id="effect-list" class="effect-list" role="group" aria-label="Effect presets"></div>
-    </aside>
     <section class="viewer" aria-labelledby="effect-heading">
-      <header class="viewer-header"><h1 id="effect-heading">Impact burst</h1><span class="effect-mode" id="effect-mode">One-shot</span></header>
       <div id="stage" class="stage" data-background="ruins">
-        <div class="artboard"><canvas id="preview" width="48" height="48" aria-label="Animated pixel effect preview"></canvas></div>
-        <span id="zoom-label" class="zoom-label"></span>
+        <header class="viewer-header"><div class="scene-spec"><span id="effect-mode">One-shot</span><span aria-hidden="true">/</span><span id="hero-spec">20 frames</span></div><h1 id="effect-heading">Starfall</h1></header>
+        <div class="artboard"><canvas id="preview" width="64" height="64" aria-label="Animated pixel effect preview"></canvas></div>
+        <button type="button" id="zoom-label" class="zoom-label" aria-label="Change preview zoom">Scene scale</button>
         <div class="backgrounds" role="group" aria-label="Preview background">
-          <button type="button" class="background-swatch scene-swatch" data-bg="ruins" aria-label="Game scene background" title="Game scene" aria-pressed="true">Game scene</button>
+          <button type="button" class="background-swatch scene-swatch" data-bg="ruins" aria-label="Game scene background" title="Game scene" aria-pressed="true">Scene</button>
           <button type="button" class="background-swatch grid-swatch" data-bg="grid" aria-label="Checkerboard background" title="Checkerboard" aria-pressed="false"></button>
           <button type="button" class="background-swatch dark-swatch" data-bg="dark" aria-label="Dark background" title="Dark" aria-pressed="false"></button>
           <button type="button" class="background-swatch light-swatch" data-bg="light" aria-label="Light background" title="Light" aria-pressed="false"></button>
@@ -47,19 +43,24 @@
           <button id="previous" type="button" class="icon-button" aria-label="Previous frame" title="Previous frame (←)"><span aria-hidden="true">‹</span></button>
           <button id="play" type="button" class="play-button" aria-label="Pause animation" title="Play / pause (Space)"><span aria-hidden="true" class="play-symbol"></span></button>
           <button id="next" type="button" class="icon-button" aria-label="Next frame" title="Next frame (→)"><span aria-hidden="true">›</span></button>
-          <output id="current-frame" aria-live="off"></output></div></header>
+          <output id="current-frame" aria-live="off"></output></div><label class="fps-label" for="fps"><span class="sr-only">Playback speed</span><select id="fps"><option value="6">6 FPS</option><option value="8">8 FPS</option><option value="12">12 FPS</option><option value="16" selected>16 FPS</option><option value="24">24 FPS</option><option value="30">30 FPS</option></select></label></header>
         <div class="filmstrip" id="filmstrip" role="group" aria-label="Select animation frame"></div>
-        <div class="scrub-row"><input id="scrubber" type="range" min="1" max="12" value="3" aria-label="Scrub frame"><label class="fps-label" for="fps">Speed <select id="fps"><option value="6">6 FPS</option><option value="8">8 FPS</option><option value="12" selected>12 FPS</option><option value="16">16 FPS</option><option value="24">24 FPS</option><option value="30">30 FPS</option></select></label></div>
+        <div class="scrub-row"><input id="scrubber" type="range" min="1" max="20" value="11" aria-label="Scrub frame"></div>
       </section>
     </section>
+    <section class="library" aria-labelledby="library-heading">
+      <header class="library-header"><h2 class="section-heading" id="library-heading">Effect library</h2><a href="https://github.com/sar1241/dotflare" target="_blank" rel="noopener noreferrer">Source on GitHub <span aria-hidden="true">↗</span></a></header>
+      <div id="effect-list" class="effect-list" role="group" aria-label="Effect presets"></div>
+    </section>
     <aside class="inspector" aria-labelledby="inspector-heading">
-      <h2 class="section-heading" id="inspector-heading">Parameters</h2>
+      <h2 class="section-heading" id="inspector-heading">Effect settings</h2>
       <div class="settings-panel">
-        <fieldset class="palette-group"><legend>Color palette</legend><div id="palette-list" class="palette-list"></div></fieldset>
+        <fieldset class="finish-group"><legend>Finish</legend><div class="finish-choices"><button type="button" data-finish="luminous" aria-pressed="true"><span class="luminous-icon" aria-hidden="true"></span>Luminous</button><button type="button" data-finish="indexed" aria-pressed="false"><span class="indexed-icon" aria-hidden="true"></span>Indexed</button></div></fieldset>
+        <fieldset class="palette-group"><legend>Palette</legend><output id="palette-name">Astral</output><div id="active-palette" class="active-palette" aria-label="Selected colors"></div><div id="palette-list" class="palette-list"></div></fieldset>
         <div class="control-block"><div class="label-row"><label for="intensity">Intensity</label><output id="intensity-label" for="intensity">1.00×</output></div><input id="intensity" type="range" min="0.5" max="2" step="0.05" value="1"></div>
-        <div class="control-block"><label for="seed">Seed</label><div class="seed-row"><input id="seed" type="text" value="128" inputmode="numeric" pattern="[0-9]{1,10}" maxlength="10" autocomplete="off" spellcheck="false" required><button id="randomize" type="button" class="dice-button" aria-label="Randomize seed" title="Randomize seed"><span class="dice" aria-hidden="true">⚄</span></button></div></div>
-        <div class="sheet-settings"><div><label for="size">Frame size</label><select id="size"><option value="32">32 × 32</option><option value="48" selected>48 × 48</option><option value="64">64 × 64</option></select></div><div><label for="frames">Frames</label><input id="frames" type="number" min="4" max="32" step="1" value="12" required></div></div>
-        <div class="output-spec"><span>Sheet size</span><output id="sheet-size">576 × 48 px</output></div>
+        <div class="control-block"><label for="seed">Seed</label><div class="seed-row"><input id="seed" type="text" value="904" inputmode="numeric" pattern="[0-9]{1,10}" maxlength="10" autocomplete="off" spellcheck="false" required><button id="randomize" type="button" class="dice-button" aria-label="Randomize seed" title="Randomize seed"><span class="dice" aria-hidden="true">⚄</span></button></div></div>
+        <div class="sheet-settings"><div><label for="size">Frame size</label><select id="size"><option value="32">32 × 32</option><option value="48">48 × 48</option><option value="64" selected>64 × 64</option></select></div><div><label for="frames">Frames</label><input id="frames" type="number" min="4" max="32" step="1" value="20" required></div></div>
+        <div class="output-spec"><span>Sprite sheet</span><output id="sheet-size">1280 × 64 px</output></div>
       </div>
     </aside>
   </main>

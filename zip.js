@@ -78,7 +78,7 @@
     if (typeof name !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/.test(name)) {
       throw new RangeError("Invalid export filename");
     }
-    if (!["impact", "slash", "embers", "portal"].includes(effect) ||
+    if (!["impact", "slash", "embers", "portal", "starfall"].includes(effect) ||
         ![32, 48, 64].includes(size) || !Number.isInteger(frames) || frames < 4 || frames > 32 ||
         !Number.isFinite(fps) || fps < 1 || fps > 120 || typeof loop !== "boolean") {
       throw new RangeError("Invalid animation settings");

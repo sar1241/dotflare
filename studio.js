@@ -2,35 +2,41 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const effects = [
+    { id: "starfall", short: "Starfall", title: "Starfall", loop: false, sample: 0.53, palette: "astral", seed: 904 },
     { id: "impact", short: "Impact", title: "Impact burst", loop: false, sample: 0.26, palette: "solar", seed: 128 },
     { id: "slash", short: "Slash", title: "Arc slash", loop: false, sample: 0.42, palette: "glacier", seed: 513 },
-    { id: "embers", short: "Embers", title: "Rising embers", loop: true, sample: 0.35, palette: "acid", seed: 741 },
+    { id: "embers", short: "Embers", title: "Rising embers", loop: true, sample: 0.35, palette: "foxfire", seed: 741 },
     { id: "portal", short: "Portal", title: "Rift portal", loop: true, sample: 0.25, palette: "orchid", seed: 314 }
   ];
   const palettes = [
+    { id: "astral", title: "Astral", colors: ["#3d2869", "#9564e7", "#6de5e1", "#fff2c4"] },
     { id: "solar", title: "Solar", colors: ["#ae3546", "#ff633e", "#ffb64a", "#fff4bf"] },
     { id: "glacier", title: "Glacier", colors: ["#2648a8", "#327edf", "#52d5f5", "#deffff"] },
     { id: "orchid", title: "Orchid", colors: ["#592b92", "#a44ddd", "#ee89fa", "#fff0ff"] },
+    { id: "foxfire", title: "Foxfire", colors: ["#173a48", "#16867f", "#77dfae", "#fff0c5"] },
     { id: "acid", title: "Acid", colors: ["#28704c", "#54ac46", "#b2e750", "#f1ffc5"] }
   ];
   const rates = [6, 8, 12, 16, 24, 30];
-  const state = { effect: "impact", seed: 128, palette: palettes[0].colors, size: 48, frames: 12, intensity: 1 };
   const library = new Map(effects.map((effect) => [effect.id, {
-    ...state, effect: effect.id, seed: effect.seed, palette: palettes.find((p) => p.id === effect.palette).colors, fps: 12
+    effect: effect.id, seed: effect.seed, palette: palettes.find((p) => p.id === effect.palette).colors,
+    size: 64, frames: effect.id === "starfall" ? 20 : 16, fps: effect.id === "starfall" ? 16 : 12, intensity: 1, finish: "luminous"
   }]));
-  let fps = 12;
-  let frame = 2;
+  const { fps: initialRate, ...state } = library.get("starfall");
+  let fps = initialRate;
+  let frame = Math.round((state.frames - 1) * effects[0].sample);
   let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
   let lastTick = 0;
+  let introUntil = 0;
   let cachedFrames = [];
   let renderRequest = 0;
   let noticeTimer = 0;
   const preview = $("preview");
   const stage = $("stage");
+  let zoomMode = "Scene scale";
   const filmstrip = $("filmstrip");
   const dialog = $("recipe-dialog");
   const menu = $("pack-menu");
-  if (window.DotflareStage) stage.style.setProperty("--game-scene", 'url("' + window.DotflareStage.backgroundURL() + '")');
+  if (window.DotflareStage) stage.style.setProperty("--fallback-scene", 'url("' + window.DotflareStage.backgroundURL() + '")');
   const selectedEffect = () => effects.find((effect) => effect.id === state.effect);
   const paletteKey = (colors) => colors.join("").toLowerCase();
   const selectedPalette = () => palettes.find((item) => paletteKey(item.colors) === paletteKey(state.palette));
@@ -95,6 +101,23 @@
 
   function drawPalettes() {
     const active = selectedPalette();
+    $("palette-name").textContent = active?.title || "Custom";
+    const colorStrip = $("active-palette");
+    state.palette.forEach((color, index) => {
+      let swatch = colorStrip.children[index];
+      if (!swatch) {
+        swatch = document.createElement("input");
+        swatch.type = "color";
+        swatch.addEventListener("input", () => {
+          state.palette = state.palette.map((anchor, i) => i === index ? swatch.value : anchor);
+          scheduleRender();
+        });
+        colorStrip.append(swatch);
+      }
+      if (swatch.value !== color.toLowerCase()) swatch.value = color;
+      swatch.title = "Edit color " + (index + 1) + " · " + color.toUpperCase();
+      swatch.setAttribute("aria-label", swatch.title);
+    });
     const options = active ? palettes : [...palettes, { id: "custom", title: "Custom", colors: state.palette }];
     const existing = $("palette-list").children;
     if (existing.length === options.length) {
@@ -127,11 +150,24 @@
     }
   }
 
-  function resizePreview() {
+  function resizePreview(advance = false) {
     const room = Math.min(stage.clientWidth - 34, stage.clientHeight - 64);
-    const scale = Math.max(1, Math.floor(room / state.size));
+    const fit = Math.max(1, Math.floor(room / state.size));
+    const scene = Math.min(fit, Math.max(2, Math.round(fit * 0.62)));
+    const modes = [{ name: "Scene scale", scale: scene }];
+    if (fit > scene) modes.push({ name: "Detail", scale: fit });
+    if (scene > 1) modes.push({ name: "Native size", scale: 1 });
+    const current = Math.max(0, modes.findIndex((mode) => mode.name === zoomMode));
+    const index = advance ? (current + 1) % modes.length : current;
+    const { name, scale } = modes[index];
+    zoomMode = name;
     preview.style.width = preview.style.height = (state.size * scale) + "px";
-    $("zoom-label").textContent = state.size + " px · " + scale + "×";
+    const button = $("zoom-label");
+    const next = modes[(index + 1) % modes.length];
+    button.textContent = name + " · " + scale + "×";
+    button.disabled = modes.length === 1;
+    button.title = button.disabled ? "Preview at native resolution" : "Change zoom to " + next.name.toLowerCase() + " (" + next.scale + "×)";
+    button.setAttribute("aria-label", button.textContent + ". " + button.title);
   }
 
   function showFrame(index) {
@@ -149,6 +185,7 @@
   }
 
   function syncPlayback() {
+    introUntil = 0;
     $("play").classList.toggle("playing", playing);
     $("play").setAttribute("aria-label", playing ? "Pause animation" : "Play animation");
     lastTick = 0;
@@ -167,6 +204,8 @@
     const effect = selectedEffect();
     $("effect-heading").textContent = effect.title;
     $("effect-mode").textContent = effect.loop ? "Loop" : "One-shot";
+    $("hero-spec").textContent = state.frames + " frames";
+    document.querySelectorAll("[data-finish]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.finish === state.finish)));
     preview.setAttribute("aria-label", effect.title + " pixel effect preview");
     preview.width = preview.height = state.size;
     frame = Math.min(frame, state.frames - 1);
@@ -183,7 +222,12 @@
       const item = effects[i];
       button.setAttribute("aria-pressed", String(item.id === state.effect));
       const config = library.get(item.id);
-      paint(button.firstElementChild, config, Math.round((config.frames - 1) * item.sample));
+      button.style.setProperty("--card-color", config.palette[1]);
+      const key = JSON.stringify(config);
+      if (button.dataset.previewKey !== key) {
+        paint(button.firstElementChild, config, Math.round((config.frames - 1) * item.sample));
+        button.dataset.previewKey = key;
+      }
     }
     const focusIndex = Array.from(filmstrip.children).indexOf(document.activeElement);
     const chips = document.createDocumentFragment();
@@ -215,7 +259,7 @@
   }
 
   function tick(now) {
-    if (playing && !document.hidden && !dialog.open) {
+    if (playing && !document.hidden && !dialog.open && now >= introUntil) {
       if (!lastTick) lastTick = now;
       const step = 1000 / fps;
       const elapsed = now - lastTick;
@@ -256,15 +300,17 @@
       const palette = palettes.find((p) => p.id === params.get("p"))?.colors ||
         params.get("p").split(".").map((color) => "#" + color);
       raw = { version: Number(params.get("v")), effect: params.get("fx"), seed: Number(params.get("seed")),
-        palette, size: Number(params.get("size")), frames: Number(params.get("n")), intensity: Number(params.get("i")), fps: Number(params.get("fps")) };
+        palette, size: Number(params.get("size")), frames: Number(params.get("n")), intensity: Number(params.get("i")), fps: Number(params.get("fps")),
+        finish: params.has("finish") ? params.get("finish") : "indexed" };
     }
     if (!raw || raw.version !== 1 || !effects.some((e) => e.id === raw.effect) ||
       !Number.isInteger(raw.seed) || raw.seed < 0 || raw.seed > 4294967295 ||
       ![32, 48, 64].includes(raw.size) || !Number.isInteger(raw.frames) || raw.frames < 4 || raw.frames > 32 ||
       !Number.isFinite(raw.intensity) || raw.intensity < 0.5 || raw.intensity > 2 ||
+      (raw.finish !== undefined && !["indexed", "luminous"].includes(raw.finish)) ||
       !rates.includes(raw.fps) || !Array.isArray(raw.palette) || raw.palette.length !== 4 ||
       !raw.palette.every((color) => typeof color === "string" && /^#[\da-f]{6}$/i.test(color))) throw Error("Invalid settings");
-    return { effect: raw.effect, seed: raw.seed, palette: [...raw.palette], size: raw.size, frames: raw.frames, intensity: raw.intensity, fps: raw.fps };
+    return { effect: raw.effect, seed: raw.seed, palette: [...raw.palette], size: raw.size, frames: raw.frames, intensity: raw.intensity, fps: raw.fps, finish: raw.finish ?? "indexed" };
   }
 
   function applyRecipe(source) {
@@ -278,7 +324,7 @@
   function shareValue() {
     if (!["https:", "http:"].includes(location.protocol)) return JSON.stringify(recipe(), null, 2);
     const palette = selectedPalette()?.id || state.palette.map((color) => color.slice(1)).join(".");
-    const params = new URLSearchParams({ v: 1, fx: state.effect, seed: state.seed, p: palette, size: state.size, n: state.frames, i: state.intensity, fps });
+    const params = new URLSearchParams({ v: 1, fx: state.effect, seed: state.seed, p: palette, size: state.size, n: state.frames, i: state.intensity, fps, finish: state.finish });
     const url = new URL(location.origin);
     url.pathname = location.pathname;
     url.hash = params.toString();
@@ -322,7 +368,7 @@
     const config = recipe();
     // Keep palette, timing and resolution variants distinct when a pack is imported.
     let variant = 2166136261;
-    for (const character of [config.size, config.frames, config.fps, config.intensity, ...config.palette].join("|")) {
+    for (const character of [config.size, config.frames, config.fps, config.intensity, config.finish, ...config.palette].join("|")) {
       variant = Math.imul(variant ^ character.charCodeAt(0), 16777619);
     }
     const name = "dotflare-" + config.effect + "-" + config.seed + "-" + (variant >>> 0).toString(16).padStart(8, "0");
@@ -363,6 +409,7 @@
   }
 
   $("play").addEventListener("click", () => { playing = !playing; syncPlayback(); });
+  $("zoom-label").addEventListener("click", () => resizePreview(true));
   $("previous").addEventListener("click", () => scrub(frame - 1));
   $("next").addEventListener("click", () => scrub(frame + 1));
   $("scrubber").addEventListener("input", (event) => scrub(Number(event.target.value) - 1));
@@ -372,6 +419,9 @@
   $("frames").addEventListener("change", (event) => acceptNumber(event.target, 4, 32, "frames"));
   $("seed").addEventListener("change", (event) => acceptNumber(event.target, 0, 4294967295, "seed"));
   $("randomize").addEventListener("click", () => { state.seed = crypto.getRandomValues(new Uint32Array(1))[0]; scheduleRender(); });
+  for (const button of document.querySelectorAll("[data-finish]")) {
+    button.addEventListener("click", () => { state.finish = button.dataset.finish; scheduleRender(); });
+  }
   for (const button of document.querySelectorAll("[data-bg]")) {
     button.addEventListener("click", () => {
       stage.dataset.background = button.dataset.bg;
@@ -429,6 +479,7 @@
   importHash();
   setupEffects();
   render();
-  new ResizeObserver(resizePreview).observe(stage);
+  introUntil = performance.now() + 850;
+  new ResizeObserver(() => resizePreview()).observe(stage);
   requestAnimationFrame(tick);
 })();

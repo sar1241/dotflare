@@ -33,7 +33,7 @@ async function readPack(options) {
 
 test("every effect packages its exact PNG alongside a single shared editor importer", async () => {
   let previousImporter;
-  for (const effect of ["impact", "slash", "embers", "portal"]) {
+  for (const effect of ["impact", "slash", "embers", "portal", "starfall"]) {
     const loop = effect === "embers" || effect === "portal";
     const name = effect + "-741";
     const assetPath = "Dotflare/Effects/" + name + ".dotflare";

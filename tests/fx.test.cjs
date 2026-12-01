@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const { renderFrame } = require("../fx.js");
 
-const effects = ["impact", "slash", "embers", "portal"];
+const effects = ["impact", "slash", "embers", "portal", "starfall"];
 const palette = ["#76284c", "#e95b45", "#ffab55", "#ffefae"];
 const base = { size: 48, seed: 7, frames: 16, intensity: 1, palette };
 
@@ -21,6 +21,31 @@ function alphaDistance(a, b) {
 }
 
 for (const effect of effects) {
+  test(effect + " preserves indexed output by default and selectively lights luminous pixels", () => {
+    for (const size of [32, 48, 64]) {
+      const config = { ...base, size, effect };
+      const indexed = renderFrame(config, 5);
+      assert.deepEqual(renderFrame({ ...config, finish: "indexed" }, 5), indexed);
+      const lit = renderFrame({ ...config, finish: "luminous" }, 5);
+      assert.deepEqual(renderFrame({ ...config, finish: "luminous" }, 5), lit);
+      let glow = 0, empty = 0;
+      const solidColors = new Set();
+      for (let i = 0; i < lit.length; i += 4) {
+        if (indexed[i + 3]) {
+          assert.equal(lit[i + 3], 255);
+          solidColors.add((lit[i] << 16) | (lit[i+1] << 8) | lit[i+2]);
+        } else if (lit[i+3]) {
+          assert.ok(lit[i+3] < 255);
+          glow++;
+        } else {
+          assert.equal(lit[i] + lit[i+1] + lit[i+2], 0);
+          empty++;
+        }
+      }
+      assert.ok(solidColors.size > 4);
+      assert.ok(glow > 0 && empty > size * size * 0.16);
+    }
+  });
   test(effect + " is deterministic, random-access and independent of previous calls", () => {
     const config = { ...base, effect };
     const first = renderFrame(config, 5);
@@ -75,6 +100,23 @@ test("one-shots build a full silhouette and leave only a small tail", () => {
   }
 });
 
+test("Starfall sweeps towards a lower impact and fades to a remnant", () => {
+  const frames = Array.from({ length: base.frames }, (_, i) => renderFrame({ ...base, effect: "starfall" }, i));
+  function center(frame) {
+    let x = 0, y = 0, n = 0;
+    for (let i = 0; i < frame.length; i += 4) {
+      if (!frame[i+3]) continue;
+      const p = i / 4;
+      x += p % base.size; y += Math.floor(p / base.size); n++;
+    }
+    return [x/n, y/n];
+  }
+  const [startX,startY] = center(frames[0]);
+  const [strikeX,strikeY] = center(frames[9]);
+  assert.ok(strikeX-startX > 5 && strikeY-startY > 6);
+  assert.ok(opaqueCount(frames[8]) > 4*opaqueCount(frames.at(-1)));
+});
+
 test("loop seam moves by a comparable amount to adjacent frames", () => {
   for (const effect of ["embers", "portal"]) {
     const frames = Array.from({ length: base.frames }, (_, i) => renderFrame({ ...base, effect }, i));
@@ -105,7 +147,7 @@ test("portal has open space between its spiral arms and embers have a solid base
 test("invalid parameters fail before rendering", () => {
   const config = { ...base, effect: "impact" };
   for (const overrides of [
-    { effect: "toString" }, { size: 96 }, { size: "48" },
+    { effect: "toString" }, { finish: "other" }, { size: 96 }, { size: "48" },
     { seed: -1 }, { seed: 2 ** 32 }, { seed: 1.1 }, { frames: 3 }, { frames: 33 }, { frames: 4.5 },
     { intensity: 0.499 }, { intensity: 2.01 }, { intensity: NaN },
     { palette: [] }, { palette: Array(4) }, { palette: [...palette.slice(1), "#fef"] }

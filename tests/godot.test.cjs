@@ -28,7 +28,7 @@ async function unpack(blob) {
   return entries;
 }
 
-for (const [effect, loop] of [["portal", true], ["impact", false]]) {
+for (const [effect, loop] of [["portal", true], ["impact", false], ["starfall", false]]) {
   test("Godot pack preserves PNG, frame regions and playback for " + effect, async () => {
     const entries = await unpack(buildPack({ ...recipe, effect, loop }));
     assert.deepEqual([...entries.keys()].sort(), ["effect-42.png", "effect-42.tscn"]);
